@@ -1,0 +1,189 @@
+openapi: 3.0.3
+info:
+  title: Claude Agent SDK Server API
+  description: A REST API wrapper for the Claude Agent SDK to run automated workflows and stream logs.
+  version: 0.1.0
+  contact:
+    name: WSO2 LLC
+    url: http://www.wso2.com
+servers:
+  - url: http://localhost:8765
+    description: Local development server
+tags:
+  - name: Agent
+    description: Operations related to running and monitoring Claude agent jobs.
+  - name: System
+    description: System health and management operations.
+paths:
+  /run:
+    post:
+      tags:
+        - Agent
+      operationId: runAgentJob
+      summary: Submit a new agent job
+      description: Starts a new Claude agent job using an execution prompt file.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunRequest'
+      responses:
+        '200':
+          description: Job successfully queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunResponse'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Prompt file not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /jobs/{job_id}:
+    get:
+      tags:
+        - Agent
+      operationId: getJobStatus
+      summary: Get job status and logs
+      description: Returns the current status, logs, and cost metadata for a specific job.
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          description: The unique identifier of the job to retrieve.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Job status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /health:
+    get:
+      tags:
+        - System
+      operationId: getHealth
+      summary: Health check
+      description: Returns the status of the server.
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /shutdown:
+    post:
+      tags:
+        - System
+      operationId: shutdownServer
+      summary: Graceful shutdown
+      description: Stops the server process.
+      responses:
+        '200':
+          description: Server is shutting down
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShutdownResponse'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: API Key for accessing the Claude Agent Server.
+  schemas:
+    RunRequest:
+      type: object
+      required:
+        - prompt_path
+      properties:
+        prompt_path:
+          type: string
+          description: Relative or absolute path to the execution prompt file.
+    
+    RunResponse:
+      type: object
+      properties:
+        job_id:
+          type: string
+          description: The unique identifier for the created job.
+    
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+    
+    ShutdownResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: shutting down
+
+    Job:
+      type: object
+      properties:
+        status:
+          type: string
+          description: Current execution status of the job.
+          enum: [queued, running, done, error]
+        logs:
+          type: array
+          description: List of execution logs.
+          items:
+            type: string
+        cost:
+          $ref: '#/components/schemas/JobCost'
+          nullable: true
+
+    
+    JobCost:
+      type: object
+      description: Token usage and cost information.
+      properties:
+        totalCostUsd:
+          type: number
+        inputTokens:
+          type: integer
+        outputTokens:
+          type: integer
+        cacheReadTokens:
+          type: integer
+        cacheWriteTokens:
+          type: integer
+        numTurns:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message describing the failure.
+
+security:
+  - ApiKeyAuth: []

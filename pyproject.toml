@@ -1,0 +1,28 @@
+[project]
+name = "claude-agent-server"
+version = "0.1.0"
+description = "A REST API wrapper for the Claude Agent SDK"
+authors = [
+    { name = "WSO2 LLC", email = "contact@wso2.com" }
+]
+dependencies = [
+    "aiohttp>=3.9.0",
+    "claude-agent-sdk>=0.1.0",
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.0.0",
+]
+
+requires-python = ">=3.10"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+
+[project.scripts]
+claude-agent-server = "claude_agent_server.main:main"
+
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["claude_agent_server"]
